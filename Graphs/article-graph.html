@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Elliot Duff Article Graph</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working instrument. Header with counts, a control strip, the graph canvas, and a reading panel beside it (below it on phones). */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #18202c;
+  --muted: #5d6878;
+  --rule: #d9dee6;
+  --edge: rgba(40, 55, 80, 0.16);
+  --edge-hi: #18202c;
+  --accent: #2f5fd0;
+  --s-innovation: #23897c;
+  --s-knowledge: #3563cf;
+  --s-translation: #8a6d00;
+  --s-salience: #c03c7a;
+  --s-robotics: #d36a1f;
+  --s-none: #8d96a5;
+  --font-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161e; --surface: #18202b; --ink: #e6ebf2; --muted: #9aa5b5; --rule: #2a3442;
+    --edge: rgba(200, 215, 235, 0.14); --edge-hi: #e6ebf2; --accent: #7aa2ff;
+    --s-innovation: #45bfae; --s-knowledge: #6f97ff; --s-translation: #d6b443; --s-salience: #ec6fa8; --s-robotics: #f39a55; --s-none: #7d8798;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161e; --surface: #18202b; --ink: #e6ebf2; --muted: #9aa5b5; --rule: #2a3442;
+  --edge: rgba(200, 215, 235, 0.14); --edge-hi: #e6ebf2; --accent: #7aa2ff;
+  --s-innovation: #45bfae; --s-knowledge: #6f97ff; --s-translation: #d6b443; --s-salience: #ec6fa8; --s-robotics: #f39a55; --s-none: #7d8798;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+h1 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.stats { font-family: var(--font-data); font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.stats b { color: var(--ink); font-weight: 500; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 600 0.85rem var(--font-ui); border: 0; background: transparent; color: var(--muted); padding: 7px 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible, .chip:focus-visible, input:focus-visible, .panel a:focus-visible, .panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#search { font: 0.9rem var(--font-ui); padding: 7px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); width: 230px; max-width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font: 500 0.82rem var(--font-ui); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+.chip[aria-pressed="false"] { opacity: 0.4; }
+.chip small { font-family: var(--font-data); color: var(--muted); font-size: 0.75rem; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; height: min(72vh, 760px); min-height: 440px; }
+svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+svg:active { cursor: grabbing; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+.link { fill: none; stroke: var(--edge); stroke-width: 1; }
+.link.out { stroke: var(--edge-hi); stroke-width: 1.6; }
+.link.in { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.link.faded { stroke-opacity: 0.25; }
+.node circle { stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+.node.sel circle { stroke: var(--ink); stroke-width: 2.5; }
+.node.faded { opacity: 0.15; }
+.node.hidden, .link.hidden, .label.hidden { display: none; }
+.label { font: 500 11px var(--font-ui); fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.label.faded { opacity: 0.12; }
+.axis text { font: 11px var(--font-data); fill: var(--muted); }
+.axis line { stroke: var(--rule); }
+.lane-label { font: 700 10.5px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--muted); }
+.lane-rule { stroke: var(--rule); stroke-dasharray: 2 4; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; max-height: min(72vh, 760px); overflow-y: auto; }
+@media (max-width: 900px) { .panel { max-height: none; } }
+.panel h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; margin: 0; text-wrap: balance; }
+.eyebrow { font: 700 0.7rem var(--font-ui); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.meta { font-family: var(--font-data); font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font: 600 0.72rem var(--font-ui); padding: 2px 8px; border-radius: 999px; color: var(--surface); background: var(--c); }
+blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--rule); color: var(--muted); font-style: italic; font-size: 0.9rem; }
+.panel ol, .panel ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.panel li button { all: unset; cursor: pointer; display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 3px 0; font-size: 0.88rem; line-height: 1.35; }
+.panel li button:hover span.t { text-decoration: underline; }
+.panel li button i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+.panel li .n { margin-left: auto; font-family: var(--font-data); font-size: 0.75rem; color: var(--muted); }
+.read { font-weight: 600; color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+.read:hover { text-decoration: underline; }
+.empty { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key svg { width: 22px; height: 8px; }
+p.note { font-size: 0.8rem; color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Elliot Duff Article Graph</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Layout">
+      <button id="v-network" aria-pressed="true">Network</button>
+      <button id="v-timeline" aria-pressed="false">Timeline</button>
+    </div>
+    <input id="search" type="search" placeholder="Find an article" aria-label="Find an article" list="titles">
+    <datalist id="titles"></datalist>
+    <div class="chips" id="chips" aria-label="Show or hide series"></div>
+  </div>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <svg id="svg" role="img" aria-label="Graph of articles, linked where one article cites another"></svg>
+      <div class="hint" id="hint">Drag to pan, scroll or pinch to zoom, tap an article to see its links.</div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script id="data" type="application/json">{"nodes": [{"id": "AI Gave Me a Voice", "date": "2026-03-30", "url": "https://elliotduff.substack.com/p/ai-gave-me-a-voice", "pub": "Substack", "series": ["Translation"], "quote": "Or Has It Given Me a Megaphone?"}, {"id": "AI and the Science of Delivery", "date": "2026-10-27", "url": "https://elliotduff.substack.com/p/ai-and-the-science-of-delivery", "pub": "Substack", "series": ["Knowledge"], "quote": "Everyone is asking what AI will do to scientific discovery. Few are asking what it will do to the delivery of science."}, {"id": "Are PDFs fit for purpose?", "date": "2024-03-03", "url": "https://www.linkedin.com/pulse/pdfs-fit-purpose-elliot-duff-j2gac/", "pub": "LinkedIn", "series": ["Knowledge"], "quote": ""}, {"id": "Are Robots Yesterday's Tanks?", "date": "2023-04-24", "url": "https://www.linkedin.com/pulse/robots-yesterdays-tanks-elliot-duff", "pub": "LinkedIn", "series": ["Robotics"], "quote": "**Robots** are machines with a degree of autonomy that can move within their physical environment and manipulate objects. Robots have 4 essential characteristics: sensing, movement, energy and intelligence."}, {"id": "Australia Needs a Prime Radiant", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/australia-needs-a-prime-radiant", "pub": "Substack", "series": ["Knowledge"], "quote": "_What if we pushed policy onto GitHub and treated it like software?_"}, {"id": "Australia is Building an AI Engine on the Wrong Fuel", "date": "2026-05-26", "url": "https://elliotduff.substack.com/p/australia-is-building-an-ai-engine", "pub": "Substack", "series": ["Knowledge"], "quote": "It would appear that Australia's AI strategy is based upon existing structured data. That was appropriate fuel twenty years ago. Modern AI runs on something entirely different — and we're not creating it."}, {"id": "Australia is Stuck in its own Dream Trap", "date": "2025-06-18", "url": "https://www.linkedin.com/pulse/australia-stuck-dream-trap-elliot-duff-ocryc/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "When Planning Becomes a Substitute for Action"}, {"id": "Australia keeps asking the wrong people the wrong question", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/australia-keeps-asking-the-wrong", "pub": "Substack", "series": ["Translation"], "quote": "A dialogue with Claude AI on the issue of latent constituency in Australia"}, {"id": "Australia, the Confused Country", "date": "2024-08-23", "url": "https://www.linkedin.com/pulse/australia-confused-country-elliot-duff-6irac/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "\"Australia will be neither the lucky country nor the clever country, but stuck in the slow lane of a confused country.\""}, {"id": "Australian Anaemia", "date": "2025-08-18", "url": "https://www.linkedin.com/pulse/australian-anaemia-elliot-duff-st9gc/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Instead of productive domestic investment, we use our national wealth to fund a three-decade house price boom, record levels of household debt and world-high market ratings for large old companies (1)"}, {"id": "Australian Made Robots", "date": "2023-05-03", "url": "https://www.linkedin.com/pulse/australian-made-robots-elliot-duff/", "pub": "LinkedIn", "series": ["Innovation", "Robotics"], "quote": "Can Australia Make Robots?"}, {"id": "Australian Researchers Are Subsistence Farmers and Nobody Told Them", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/australian-researchers-are-subsistence", "pub": "Substack", "series": ["Translation"], "quote": "There is a question that Australian innovation policy has never honestly answered: at what point in the value chain does Australia actually intend to participate?"}, {"id": "Australia’s Innovation Limp", "date": "2025-07-10", "url": "https://www.linkedin.com/pulse/australias-innovation-limp-elliot-duff-fmekc/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Australian - A Research Powerhouse with Limited Commercial Pull"}, {"id": "Build More Towns in the Valley — Not Campsites", "date": "2026-06-09", "url": "https://elliotduff.substack.com/p/build-more-towns-in-the-valley-not", "pub": "Substack", "series": [], "quote": "And When You Build the Town — Govern It Like One."}, {"id": "Building the Prime Radiant", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/building-the-prime-radiant", "pub": "Substack", "series": ["Knowledge"], "quote": "My attempt to build an Australian Prime Radiant."}, {"id": "Close But No Cigar", "date": "2026-07-07", "url": "https://elliotduff.substack.com/p/close-but-no-cigar", "pub": "Substack", "series": ["Knowledge"], "quote": "If the AI does not see it, you may never see it."}, {"id": "Does Australia still suffer from Tech Cringe?", "date": "2023-12-05", "url": "https://www.linkedin.com/pulse/does-australia-still-suffer-from-tech-cringe-elliot-duff-lqqlc/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Because - [Culture eats strategy for breakfast](https://www.managementcentre.co.uk/management-consultancy/culture-eats-strategy-for-breakfast/#:~:text=%E2%80%9CCulture%20eats%20strategy%20for%20breakfast,surer%20route%20"}, {"id": "Does anyone remember Amoeba?", "date": "2026-11-06", "url": "https://elliotduff.substack.com/p/does-anyone-remember-amoeba", "pub": "Substack", "series": [], "quote": "How playing with a neocloud reminded me of my past, and pointed to the future."}, {"id": "Follow the Buyer", "date": "2026-11-08", "url": "https://elliotduff.substack.com/p/follow-the-buyer", "pub": "Substack", "series": ["Robotics"], "quote": "The history of innovation usually starts with the inventor."}, {"id": "From Graphs to Paragraphs", "date": "2026-06-07", "url": "https://elliotduff.substack.com/p/from-graphs-to-paragraphs", "pub": "Substack", "series": ["Translation"], "quote": "The CAD Moment for Knowledge Workers"}, {"id": "Hidden, Fragmented and Unconnected", "date": "2022-08-23", "url": "https://www.linkedin.com/pulse/hidden-fragmented-unconnected-elliot-duff", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Australia’s approach is notoriously fragmented and undirected. In 2015, a report which I was commissioned to undertake for a Senate inquiry on ‘Australia’s Innovation System’ found that Commonwealth spending was spread a"}, {"id": "I Am the Void", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/i-am-the-void", "pub": "Substack", "series": ["Translation"], "quote": "The person not always invited into the room"}, {"id": "I Never Really Fitted in", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/i-never-really-fitted-in", "pub": "Substack", "series": ["Translation"], "quote": "And Claude AI helped me understand why. It was these six books, read as a teenager, that changed how I saw the world — and may have made me incompatible with it."}, {"id": "Identity Crisis", "date": "2021-10-09", "url": "https://www.linkedin.com/pulse/identity-crisis-elliot-duff/", "pub": "LinkedIn", "series": ["Knowledge"], "quote": ""}, {"id": "If Innovation Policy were a Product", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/if-innovation-policy-were-a-product", "pub": "Substack", "series": ["Translation"], "quote": "Then the customer is not buying."}, {"id": "Imagine the Past", "date": "2026-07-30", "url": "https://elliotduff.substack.com/p/imagine-the-past", "pub": "Substack", "series": ["Innovation", "Salience"], "quote": "Science fiction imagines the future. Alternate history imagines the past."}, {"id": "In the Wrong Format", "date": "2026-04-01", "url": "https://elliotduff.substack.com/p/in-the-wrong-format", "pub": "Substack", "series": ["Translation"], "quote": "Lets be honest - It's time to retire the PDF"}, {"id": "Innovation Is Not What We Think It Is", "date": "2026-04-11", "url": "https://elliotduff.substack.com/p/innovation-is-not-what-we-think-it", "pub": "Substack", "series": ["Innovation"], "quote": "*Innovation is the destination. Being innovative is the journey.*"}, {"id": "Innovation in Australia", "date": "2021-10-09", "url": "https://www.linkedin.com/pulse/innovation-australia-elliot-duff", "pub": "LinkedIn", "series": ["Innovation"], "quote": ""}, {"id": "Innovation is a Team Sport", "date": "2023-04-26", "url": "https://www.linkedin.com/pulse/innovation-team-sport-elliot-duff", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Despite the enduring myth of the lone genius, innovation does not take place in isolation. Truly productive invention requires the meeting of minds from myriad perspectives, even if the innovators themselves don't always"}, {"id": "Invented in Australia", "date": "2026-03-21", "url": "https://elliotduff.substack.com/p/invented-in-australia", "pub": "Substack", "series": ["Translation"], "quote": "_Australia is attempting to solve a quaternary sector problem — value not being captured from knowledge — with a secondary sector solution. That is not industrial policy. It is industrial nostalgia._"}, {"id": "Let's Build Bridges", "date": "2022-02-04", "url": "https://www.linkedin.com/pulse/lets-build-bridges-elliot-duff/", "pub": "LinkedIn", "series": ["Innovation"], "quote": ""}, {"id": "LinkedIn and Obsidian", "date": "2024-02-29", "url": "https://www.linkedin.com/pulse/linkedin-obsidian-elliot-duff-bnjye/", "pub": "LinkedIn", "series": ["Knowledge"], "quote": ""}, {"id": "National Data Strategy", "date": "2023-02-08", "url": "https://www.linkedin.com/pulse/case-free-open-collaborative-networks-elliot-duff/", "pub": "LinkedIn", "series": ["Innovation", "Knowledge"], "quote": ""}, {"id": "National Innovation Ecosystem", "date": "2022-08-31", "url": "https://www.linkedin.com/pulse/national-inovation-ecosystem-elliot-duff", "pub": "LinkedIn", "series": ["Innovation"], "quote": ""}, {"id": "Personal Incentives to Innovate", "date": "2024-03-01", "url": "https://www.linkedin.com/pulse/personal-incentives-innovate-elliot-duff-9kidc", "pub": "LinkedIn", "series": ["Innovation"], "quote": ""}, {"id": "Publish and Perish", "date": "2026-10-20", "url": "https://elliotduff.substack.com/p/publish-and-perish", "pub": "Substack", "series": [], "quote": ""}, {"id": "Repairing the Australian Innovation Ecosystem", "date": "2025-03-11", "url": "https://www.linkedin.com/pulse/repairing-australian-innovation-ecosystem-elliot-duff-i8hrc", "pub": "LinkedIn", "series": ["Innovation"], "quote": ""}, {"id": "Research Translation in Australia", "date": "2023-02-02", "url": "https://www.linkedin.com/pulse/write-me-article-research-translation-australia-elliot-duff", "pub": "LinkedIn", "series": ["Translation"], "quote": ""}, {"id": "Residency is not sovereignty", "date": "2026-11-18", "url": "https://elliotduff.substack.com/p/residency-is-not-sovereignty", "pub": "Substack", "series": [], "quote": "Australia is counting megawatts and calling it sovereignty."}, {"id": "SEQ Robotics Innovation Corridor", "date": "2021-10-09", "url": "https://www.linkedin.com/pulse/seq-robotics-innovation-corridor-elliot-duff/", "pub": "LinkedIn", "series": ["Robotics"], "quote": ""}, {"id": "Software in Manufacturing", "date": "2021-10-08", "url": "https://www.linkedin.com/pulse/software-manufacturing-elliot-duff", "pub": "LinkedIn", "series": [], "quote": "The value of embedded software represents a substantial and growing share of the value of many manufactured products, from pacemakers and washing machines to cars and airplanes. One recent article asserted that “a premiu"}, {"id": "Solving Wicked Problems", "date": "2026-03-25", "url": "https://elliotduff.substack.com/p/solving-wicked-problems", "pub": "Substack", "series": ["Translation"], "quote": "It is insane. Australia ran two parallel models of the future of work—one based on people, one based on machines—and never reconciled them."}, {"id": "Stop Trying to Build Bridges Across the Valley of Death", "date": "2026-05-27", "url": "https://elliotduff.substack.com/p/stop-trying-to-build-bridges-across", "pub": "Substack", "series": ["Translation"], "quote": "Whilst the valley of death may be the right metaphor, building a bridge is the wrong solution."}, {"id": "The Australian Innovation Flywheel Leaks", "date": "2026-03-22", "url": "https://elliotduff.substack.com/p/the-australian-innovation-flywheel", "pub": "Substack", "series": ["Translation"], "quote": "Because its not a flywheel - its a waterwheel that leaks."}, {"id": "The Australian Strange Loop", "date": "2026-04-18", "url": "https://elliotduff.substack.com/p/the-australian-strange-loop", "pub": "Substack", "series": [], "quote": "The key to make the invisible visible is itself invisible"}, {"id": "The Case for Response Robotics", "date": "2022-08-18", "url": "https://www.linkedin.com/pulse/case-responserobotics-elliot-duff/", "pub": "LinkedIn", "series": ["Robotics"], "quote": ""}, {"id": "The Clever Country That Made Two Mistakes", "date": "2026-10-21", "url": "https://elliotduff.substack.com/p/the-clever-country-that-made-two", "pub": "Substack", "series": ["Knowledge"], "quote": "", "dateNote": "date of LinkedIn post"}, {"id": "The Corridor That Named Itself", "date": "2026-07-28", "url": "https://elliotduff.substack.com/p/the-corridor-that-named-itself", "pub": "Substack", "series": ["Stewardship"], "quote": "You cannot have sovereign capability without capability stewardship."}, {"id": "The Country That Mistook Its Ecosystem for a Pipeline", "date": "2026-04-14", "url": "https://elliotduff.substack.com/p/the-country-that-mistook-its-ecosystem", "pub": "Substack", "series": ["Innovation"], "quote": "Australia doesn't have institutional amnesia. It has visual agnosia."}, {"id": "The Critical Role of Knowledge Diffusion", "date": "2025-03-07", "url": "https://www.linkedin.com/pulse/critical-role-knowledge-diffusion-elliot-duff-hd8zc/", "pub": "LinkedIn", "series": ["Innovation", "Knowledge"], "quote": ""}, {"id": "The Data War We Are Losing", "date": "2026-06-23", "url": "https://elliotduff.substack.com/p/the-data-war-we-are-losing", "pub": "Substack", "series": ["Salience"], "quote": "Why the World Is Forgetting What Australia Built"}, {"id": "The Directory is Dead. Long Live the Directory", "date": "2026-10-22", "url": "https://elliotduff.substack.com/p/the-directory-is-dead-long-live-the", "pub": "Substack", "series": ["Knowledge"], "quote": ""}, {"id": "The Golden Path to the Future", "date": "2024-03-30", "url": "https://www.linkedin.com/pulse/golden-path-future-weaved-from-threads-past-elliot-duff-iqbac", "pub": "LinkedIn", "series": ["Innovation"], "quote": "is woven from the Golden Threads of the Past"}, {"id": "The Invisible Economy", "date": "2026-04-15", "url": "https://elliotduff.substack.com/p/the-invisible-economy", "pub": "Substack", "series": [], "quote": "and the invisible people who work in it."}, {"id": "The Missing Translation", "date": "2026-05-08", "url": "https://elliotduff.substack.com/p/australia-keeps-translating-the-wrong", "pub": "Substack", "series": [], "quote": "Australia’s innovation problem is usually framed as a failure to translate research. In practice, it is more often a failure to translate researchers."}, {"id": "The Narrative War We Are Losing", "date": "2026-06-21", "url": "https://elliotduff.substack.com/p/the-narrative-war-we-are-losing", "pub": "Substack", "series": ["Salience"], "quote": "**Why Australians Don't Believe the Innovation Story**"}, {"id": "The Next Robotics Race is On", "date": "2021-10-09", "url": "https://www.linkedin.com/pulse/next-robotics-race-australia-ready-elliot-duff-1e/", "pub": "LinkedIn", "series": ["Robotics"], "quote": "Is Australia Ready?"}, {"id": "The Provenance War We Are Losing", "date": "2026-06-25", "url": "https://elliotduff.substack.com/p/the-provenance-war-we-are-losing", "pub": "Substack", "series": ["Salience"], "quote": "Why few are required to acknowledge what we invent."}, {"id": "The Real Fight", "date": "2026-07-28", "url": "https://elliotduff.substack.com/p/the-real-fight", "pub": "Substack", "series": [], "quote": "Building AI that is safe for Australians"}, {"id": "The Rosetta Stone and the Decision Beneath It", "date": "2026-04-21", "url": "https://elliotduff.substack.com/p/the-rosetta-stone-and-the-decision", "pub": "Substack", "series": [], "quote": "The case for a Sovereign Capability Platform"}, {"id": "The SERD Recommendation Nobody Talks About", "date": "2026-03-31", "url": "https://elliotduff.substack.com/p/the-serd-recommendation-nobody-talks", "pub": "Substack", "series": ["Translation"], "quote": ""}, {"id": "The Salience War We Are Losing", "date": "2026-06-17", "url": "https://elliotduff.substack.com/p/the-salience-war-we-are-losing", "pub": "Substack", "series": ["Salience"], "quote": "Academics and experts are losing the salience war. Most don't know they're in one."}, {"id": "The Translation Problem", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/the-translation-problem", "pub": "Substack", "series": ["Translation"], "quote": "We fail to translate research into innovation, policy into action, and ideas into prose. This is called the know-do gap."}, {"id": "The Wrong Fight", "date": "2026-07-13", "url": "https://elliotduff.substack.com/p/the-wrong-fight", "pub": "Substack", "series": [], "quote": "Sovereign AI doesn't need a copyright war. It needs someone to unlock the filing cabinet."}, {"id": "Triage Before Concierge", "date": "2026-10-22", "url": "https://elliotduff.substack.com/p/triage-before-concierge", "pub": "Substack", "series": ["Knowledge"], "quote": ""}, {"id": "We Are Measuring The Wrong Things", "date": "2026-08-19", "url": "https://elliotduff.substack.com/p/we-are-measuring-the-wrong-things", "pub": "Substack", "series": [], "quote": "Innovation policy built on metrics that miss what Australia actually does."}, {"id": "We are the Hammer", "date": "2026-03-29", "url": "https://elliotduff.substack.com/p/we-are-the-hammer", "pub": "Substack", "series": ["Translation"], "quote": "And we have a framing problem."}, {"id": "What Vehicle is the Australian Innovation Ecosystem?", "date": "2024-05-15", "url": "https://www.linkedin.com/pulse/what-car-australian-innovation-ecosystem-elliot-duff-dsqpe/", "pub": "LinkedIn", "series": ["Innovation"], "quote": "Australia’s main weakness is the Innovation Efficiency Ratio which ranks 76th globally."}, {"id": "What is Australia's Business Model?", "date": "2026-04-04", "url": "https://elliotduff.substack.com/p/what-is-australias-business-model", "pub": "Substack", "series": ["Translation"], "quote": "_And has anyone ever written it down?_"}, {"id": "What is the question Australia needs to ask?", "date": "2026-03-22", "url": "https://elliotduff.substack.com/p/what-is-the-question-australia-needs", "pub": "Substack", "series": ["Translation"], "quote": "Or rather what is the problem we need to solve."}, {"id": "When Everything is a Project", "date": "2026-04-07", "url": "https://elliotduff.substack.com/p/when-everything-is-a-project", "pub": "Substack", "series": ["Translation"], "quote": "_Nothing Becomes a Product._*"}, {"id": "When Success Breaks the Measure", "date": "2026-10-31", "url": "https://elliotduff.substack.com/p/when-success-breaks-the-measure", "pub": "Substack", "series": ["Innovation"], "quote": "We ask what an innovation is. We also need to ask when, where and who."}, {"id": "Where You Draw the Line", "date": "2026-11-21", "url": "https://elliotduff.substack.com/p/where-you-draw-the-line", "pub": "Substack", "series": ["Innovation"], "quote": "Every impact assessment begins with a line: around the technology, the time and the place."}, {"id": "Where have all the projects gone?", "date": "2026-03-24", "url": "https://elliotduff.substack.com/p/where-have-all-the-projects-gone", "pub": "Substack", "series": ["Knowledge"], "quote": "Here is the question that follows, where are they?"}, {"id": "Who is actually going to build the box?", "date": "2022-07-07", "url": "https://www.linkedin.com/pulse/who-actually-going-build-box-elliot-duff", "pub": "LinkedIn", "series": ["Innovation"], "quote": "\"Who is going to commercialize the system?\""}, {"id": "Whose Job is it to Change our Culture?", "date": "2026-04-09", "url": "https://elliotduff.substack.com/p/whose-job-is-it-to-change-our-culture", "pub": "Substack", "series": ["Innovation"], "quote": ""}, {"id": "Why Doesn't Anybody Else Know This?", "date": "2026-07-02", "url": "https://elliotduff.substack.com/p/why-doesnt-anybody-else-know-this", "pub": "Substack", "series": ["Salience"], "quote": "Australia's stranded knowledge, and the walls that hide it"}, {"id": "Why Don't We Know This?", "date": "2026-06-29", "url": "https://elliotduff.substack.com/p/why-dont-we-know-this", "pub": "Substack", "series": ["Salience"], "quote": "An Aboriginal medicine helped win D-Day, Australia built the industry — and almost no one knows."}], "links": [{"source": "AI Gave Me a Voice", "target": "I Never Really Fitted in"}, {"source": "AI and the Science of Delivery", "target": "Who is actually going to build the box?"}, {"source": "AI and the Science of Delivery", "target": "The Clever Country That Made Two Mistakes"}, {"source": "AI and the Science of Delivery", "target": "Triage Before Concierge"}, {"source": "AI and the Science of Delivery", "target": "Where have all the projects gone?"}, {"source": "AI and the Science of Delivery", "target": "The Directory is Dead. Long Live the Directory"}, {"source": "AI and the Science of Delivery", "target": "Close But No Cigar"}, {"source": "AI and the Science of Delivery", "target": "The Provenance War We Are Losing"}, {"source": "AI and the Science of Delivery", "target": "The Salience War We Are Losing"}, {"source": "AI and the Science of Delivery", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "AI and the Science of Delivery", "target": "Publish and Perish"}, {"source": "Are PDFs fit for purpose?", "target": "LinkedIn and Obsidian"}, {"source": "Australia Needs a Prime Radiant", "target": "Are PDFs fit for purpose?"}, {"source": "Australia Needs a Prime Radiant", "target": "The Golden Path to the Future"}, {"source": "Australia Needs a Prime Radiant", "target": "Where have all the projects gone?"}, {"source": "Australia is Building an AI Engine on the Wrong Fuel", "target": "What Vehicle is the Australian Innovation Ecosystem?"}, {"source": "Australia is Building an AI Engine on the Wrong Fuel", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "Australia is Building an AI Engine on the Wrong Fuel", "target": "National Data Strategy"}, {"source": "Australia is Stuck in its own Dream Trap", "target": "What Vehicle is the Australian Innovation Ecosystem?"}, {"source": "Australia, the Confused Country", "target": "What Vehicle is the Australian Innovation Ecosystem?"}, {"source": "Australia, the Confused Country", "target": "Innovation in Australia"}, {"source": "Australia, the Confused Country", "target": "Does Australia still suffer from Tech Cringe?"}, {"source": "Australian Made Robots", "target": "Let's Build Bridges"}, {"source": "Australian Researchers Are Subsistence Farmers and Nobody Told Them", "target": "What is the question Australia needs to ask?"}, {"source": "Australian Researchers Are Subsistence Farmers and Nobody Told Them", "target": "What is Australia's Business Model?"}, {"source": "Build More Towns in the Valley — Not Campsites", "target": "Stop Trying to Build Bridges Across the Valley of Death"}, {"source": "Building the Prime Radiant", "target": "Australia Needs a Prime Radiant"}, {"source": "Building the Prime Radiant", "target": "Repairing the Australian Innovation Ecosystem"}, {"source": "Building the Prime Radiant", "target": "Hidden, Fragmented and Unconnected"}, {"source": "Building the Prime Radiant", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "Close But No Cigar", "target": "Where have all the projects gone?"}, {"source": "Close But No Cigar", "target": "Why Doesn't Anybody Else Know This?"}, {"source": "Close But No Cigar", "target": "Australia is Building an AI Engine on the Wrong Fuel"}, {"source": "Close But No Cigar", "target": "The Data War We Are Losing"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "Innovation is a Team Sport"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "Australian Made Robots"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "SEQ Robotics Innovation Corridor"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "Hidden, Fragmented and Unconnected"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "National Innovation Ecosystem"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "The Next Robotics Race is On"}, {"source": "Does Australia still suffer from Tech Cringe?", "target": "The Case for Response Robotics"}, {"source": "Follow the Buyer", "target": "Australian Made Robots"}, {"source": "Follow the Buyer", "target": "The Case for Response Robotics"}, {"source": "Follow the Buyer", "target": "The Critical Role of Knowledge Diffusion"}, {"source": "Follow the Buyer", "target": "The Missing Translation"}, {"source": "From Graphs to Paragraphs", "target": "I Never Really Fitted in"}, {"source": "From Graphs to Paragraphs", "target": "Solving Wicked Problems"}, {"source": "Hidden, Fragmented and Unconnected", "target": "SEQ Robotics Innovation Corridor"}, {"source": "Hidden, Fragmented and Unconnected", "target": "Let's Build Bridges"}, {"source": "Hidden, Fragmented and Unconnected", "target": "Innovation in Australia"}, {"source": "I Am the Void", "target": "I Never Really Fitted in"}, {"source": "I Never Really Fitted in", "target": "Identity Crisis"}, {"source": "I Never Really Fitted in", "target": "Solving Wicked Problems"}, {"source": "I Never Really Fitted in", "target": "Personal Incentives to Innovate"}, {"source": "I Never Really Fitted in", "target": "Innovation is a Team Sport"}, {"source": "I Never Really Fitted in", "target": "LinkedIn and Obsidian"}, {"source": "I Never Really Fitted in", "target": "The Golden Path to the Future"}, {"source": "Identity Crisis", "target": "Software in Manufacturing"}, {"source": "If Innovation Policy were a Product", "target": "The Translation Problem"}, {"source": "Imagine the Past", "target": "The Corridor That Named Itself"}, {"source": "Imagine the Past", "target": "Why Don't We Know This?"}, {"source": "Imagine the Past", "target": "The Golden Path to the Future"}, {"source": "Imagine the Past", "target": "The Narrative War We Are Losing"}, {"source": "Imagine the Past", "target": "The Provenance War We Are Losing"}, {"source": "Imagine the Past", "target": "The Data War We Are Losing"}, {"source": "In the Wrong Format", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "In the Wrong Format", "target": "Are PDFs fit for purpose?"}, {"source": "In the Wrong Format", "target": "Australia is Stuck in its own Dream Trap"}, {"source": "In the Wrong Format", "target": "Building the Prime Radiant"}, {"source": "Invented in Australia", "target": "Australian Anaemia"}, {"source": "Invented in Australia", "target": "Identity Crisis"}, {"source": "Invented in Australia", "target": "Australia’s Innovation Limp"}, {"source": "Invented in Australia", "target": "Australia is Stuck in its own Dream Trap"}, {"source": "Invented in Australia", "target": "Personal Incentives to Innovate"}, {"source": "Invented in Australia", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "LinkedIn and Obsidian", "target": "Innovation in Australia"}, {"source": "LinkedIn and Obsidian", "target": "National Innovation Ecosystem"}, {"source": "LinkedIn and Obsidian", "target": "National Data Strategy"}, {"source": "LinkedIn and Obsidian", "target": "Research Translation in Australia"}, {"source": "LinkedIn and Obsidian", "target": "Hidden, Fragmented and Unconnected"}, {"source": "National Innovation Ecosystem", "target": "Hidden, Fragmented and Unconnected"}, {"source": "Personal Incentives to Innovate", "target": "Innovation in Australia"}, {"source": "Publish and Perish", "target": "Personal Incentives to Innovate"}, {"source": "Publish and Perish", "target": "The Clever Country That Made Two Mistakes"}, {"source": "Publish and Perish", "target": "The Provenance War We Are Losing"}, {"source": "Publish and Perish", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "Residency is not sovereignty", "target": "Does anyone remember Amoeba?"}, {"source": "Solving Wicked Problems", "target": "Where have all the projects gone?"}, {"source": "Solving Wicked Problems", "target": "LinkedIn and Obsidian"}, {"source": "Stop Trying to Build Bridges Across the Valley of Death", "target": "Let's Build Bridges"}, {"source": "The Australian Innovation Flywheel Leaks", "target": "Invented in Australia"}, {"source": "The Australian Strange Loop", "target": "The Golden Path to the Future"}, {"source": "The Australian Strange Loop", "target": "Invented in Australia"}, {"source": "The Australian Strange Loop", "target": "The Invisible Economy"}, {"source": "The Australian Strange Loop", "target": "What is Australia's Business Model?"}, {"source": "The Case for Response Robotics", "target": "Innovation in Australia"}, {"source": "The Case for Response Robotics", "target": "The Next Robotics Race is On"}, {"source": "The Clever Country That Made Two Mistakes", "target": "What is Australia's Business Model?"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Australian Strange Loop"}, {"source": "The Clever Country That Made Two Mistakes", "target": "Invented in Australia"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Rosetta Stone and the Decision Beneath It"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Provenance War We Are Losing"}, {"source": "The Clever Country That Made Two Mistakes", "target": "Imagine the Past"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Invisible Economy"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Salience War We Are Losing"}, {"source": "The Clever Country That Made Two Mistakes", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "The Corridor That Named Itself", "target": "SEQ Robotics Innovation Corridor"}, {"source": "The Corridor That Named Itself", "target": "Are Robots Yesterday's Tanks?"}, {"source": "The Corridor That Named Itself", "target": "Innovation in Australia"}, {"source": "The Corridor That Named Itself", "target": "Build More Towns in the Valley — Not Campsites"}, {"source": "The Corridor That Named Itself", "target": "Stop Trying to Build Bridges Across the Valley of Death"}, {"source": "The Data War We Are Losing", "target": "The Salience War We Are Losing"}, {"source": "The Data War We Are Losing", "target": "The Narrative War We Are Losing"}, {"source": "The Data War We Are Losing", "target": "Australia is Building an AI Engine on the Wrong Fuel"}, {"source": "The Data War We Are Losing", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "Close But No Cigar"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "In the Wrong Format"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "Why Don't We Know This?"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "The Data War We Are Losing"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "Australia is Building an AI Engine on the Wrong Fuel"}, {"source": "The Directory is Dead. Long Live the Directory", "target": "From Graphs to Paragraphs"}, {"source": "The Invisible Economy", "target": "What is Australia's Business Model?"}, {"source": "The Invisible Economy", "target": "Personal Incentives to Innovate"}, {"source": "The Narrative War We Are Losing", "target": "The Data War We Are Losing"}, {"source": "The Narrative War We Are Losing", "target": "Australia, the Confused Country"}, {"source": "The Narrative War We Are Losing", "target": "Innovation in Australia"}, {"source": "The Narrative War We Are Losing", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "The Narrative War We Are Losing", "target": "Personal Incentives to Innovate"}, {"source": "The Narrative War We Are Losing", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "The Narrative War We Are Losing", "target": "Hidden, Fragmented and Unconnected"}, {"source": "The Next Robotics Race is On", "target": "The Case for Response Robotics"}, {"source": "The Provenance War We Are Losing", "target": "Personal Incentives to Innovate"}, {"source": "The Provenance War We Are Losing", "target": "Invented in Australia"}, {"source": "The Provenance War We Are Losing", "target": "Innovation in Australia"}, {"source": "The Provenance War We Are Losing", "target": "The Salience War We Are Losing"}, {"source": "The Provenance War We Are Losing", "target": "The Narrative War We Are Losing"}, {"source": "The Provenance War We Are Losing", "target": "The Data War We Are Losing"}, {"source": "The Real Fight", "target": "The Wrong Fight"}, {"source": "The Real Fight", "target": "Are Robots Yesterday's Tanks?"}, {"source": "The Rosetta Stone and the Decision Beneath It", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "The Rosetta Stone and the Decision Beneath It", "target": "Invented in Australia"}, {"source": "The Rosetta Stone and the Decision Beneath It", "target": "Australia Needs a Prime Radiant"}, {"source": "The Rosetta Stone and the Decision Beneath It", "target": "The Case for Response Robotics"}, {"source": "The SERD Recommendation Nobody Talks About", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "The SERD Recommendation Nobody Talks About", "target": "Where have all the projects gone?"}, {"source": "The SERD Recommendation Nobody Talks About", "target": "Invented in Australia"}, {"source": "The Salience War We Are Losing", "target": "The Translation Problem"}, {"source": "The Translation Problem", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "The Translation Problem", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "The Translation Problem", "target": "What is the question Australia needs to ask?"}, {"source": "The Translation Problem", "target": "Australian Researchers Are Subsistence Farmers and Nobody Told Them"}, {"source": "The Translation Problem", "target": "Where have all the projects gone?"}, {"source": "The Translation Problem", "target": "Solving Wicked Problems"}, {"source": "The Translation Problem", "target": "Invented in Australia"}, {"source": "The Translation Problem", "target": "I Never Really Fitted in"}, {"source": "The Translation Problem", "target": "I Am the Void"}, {"source": "The Translation Problem", "target": "We are the Hammer"}, {"source": "The Translation Problem", "target": "AI Gave Me a Voice"}, {"source": "The Translation Problem", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "The Translation Problem", "target": "Australia Needs a Prime Radiant"}, {"source": "The Translation Problem", "target": "Building the Prime Radiant"}, {"source": "The Translation Problem", "target": "In the Wrong Format"}, {"source": "The Wrong Fight", "target": "The Salience War We Are Losing"}, {"source": "The Wrong Fight", "target": "The Narrative War We Are Losing"}, {"source": "The Wrong Fight", "target": "The Data War We Are Losing"}, {"source": "The Wrong Fight", "target": "Where have all the projects gone?"}, {"source": "The Wrong Fight", "target": "Why Doesn't Anybody Else Know This?"}, {"source": "The Wrong Fight", "target": "Close But No Cigar"}, {"source": "The Wrong Fight", "target": "The Directory is Dead. Long Live the Directory"}, {"source": "Triage Before Concierge", "target": "The Directory is Dead. Long Live the Directory"}, {"source": "Triage Before Concierge", "target": "Where have all the projects gone?"}, {"source": "Triage Before Concierge", "target": "Australia is Building an AI Engine on the Wrong Fuel"}, {"source": "Triage Before Concierge", "target": "Are PDFs fit for purpose?"}, {"source": "Triage Before Concierge", "target": "Stop Trying to Build Bridges Across the Valley of Death"}, {"source": "Triage Before Concierge", "target": "Build More Towns in the Valley — Not Campsites"}, {"source": "We Are Measuring The Wrong Things", "target": "The Invisible Economy"}, {"source": "We Are Measuring The Wrong Things", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "We Are Measuring The Wrong Things", "target": "The Australian Strange Loop"}, {"source": "We are the Hammer", "target": "Repairing the Australian Innovation Ecosystem"}, {"source": "We are the Hammer", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "We are the Hammer", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "We are the Hammer", "target": "What is the question Australia needs to ask?"}, {"source": "We are the Hammer", "target": "Solving Wicked Problems"}, {"source": "We are the Hammer", "target": "I Never Really Fitted in"}, {"source": "We are the Hammer", "target": "I Am the Void"}, {"source": "We are the Hammer", "target": "The Translation Problem"}, {"source": "What Vehicle is the Australian Innovation Ecosystem?", "target": "Innovation in Australia"}, {"source": "What Vehicle is the Australian Innovation Ecosystem?", "target": "Who is actually going to build the box?"}, {"source": "What Vehicle is the Australian Innovation Ecosystem?", "target": "Innovation is a Team Sport"}, {"source": "What Vehicle is the Australian Innovation Ecosystem?", "target": "Hidden, Fragmented and Unconnected"}, {"source": "What is the question Australia needs to ask?", "target": "Australia, the Confused Country"}, {"source": "What is the question Australia needs to ask?", "target": "Repairing the Australian Innovation Ecosystem"}, {"source": "What is the question Australia needs to ask?", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "What is the question Australia needs to ask?", "target": "Australia keeps asking the wrong people the wrong question"}, {"source": "What is the question Australia needs to ask?", "target": "Invented in Australia"}, {"source": "What is the question Australia needs to ask?", "target": "Who is actually going to build the box?"}, {"source": "What is the question Australia needs to ask?", "target": "Australian Anaemia"}, {"source": "What is the question Australia needs to ask?", "target": "Australia’s Innovation Limp"}, {"source": "What is the question Australia needs to ask?", "target": "Australia is Stuck in its own Dream Trap"}, {"source": "What is the question Australia needs to ask?", "target": "The Critical Role of Knowledge Diffusion"}, {"source": "What is the question Australia needs to ask?", "target": "What Vehicle is the Australian Innovation Ecosystem?"}, {"source": "What is the question Australia needs to ask?", "target": "Personal Incentives to Innovate"}, {"source": "What is the question Australia needs to ask?", "target": "Australian Made Robots"}, {"source": "What is the question Australia needs to ask?", "target": "Innovation is a Team Sport"}, {"source": "What is the question Australia needs to ask?", "target": "Research Translation in Australia"}, {"source": "What is the question Australia needs to ask?", "target": "National Innovation Ecosystem"}, {"source": "What is the question Australia needs to ask?", "target": "Hidden, Fragmented and Unconnected"}, {"source": "What is the question Australia needs to ask?", "target": "Let's Build Bridges"}, {"source": "What is the question Australia needs to ask?", "target": "SEQ Robotics Innovation Corridor"}, {"source": "What is the question Australia needs to ask?", "target": "Innovation in Australia"}, {"source": "What is the question Australia needs to ask?", "target": "The Translation Problem"}, {"source": "When Success Breaks the Measure", "target": "Imagine the Past"}, {"source": "When Success Breaks the Measure", "target": "Personal Incentives to Innovate"}, {"source": "When Success Breaks the Measure", "target": "Innovation is a Team Sport"}, {"source": "When Success Breaks the Measure", "target": "The Australian Innovation Flywheel Leaks"}, {"source": "When Success Breaks the Measure", "target": "The Clever Country That Made Two Mistakes"}, {"source": "When Success Breaks the Measure", "target": "The Data War We Are Losing"}, {"source": "When Success Breaks the Measure", "target": "The Directory is Dead. Long Live the Directory"}, {"source": "When Success Breaks the Measure", "target": "Research Translation in Australia"}, {"source": "When Success Breaks the Measure", "target": "Why Doesn't Anybody Else Know This?"}, {"source": "When Success Breaks the Measure", "target": "We Are Measuring The Wrong Things"}, {"source": "Where You Draw the Line", "target": "When Success Breaks the Measure"}, {"source": "Where You Draw the Line", "target": "The Provenance War We Are Losing"}, {"source": "Where have all the projects gone?", "target": "Invented in Australia"}, {"source": "Who is actually going to build the box?", "target": "Let's Build Bridges"}, {"source": "Who is actually going to build the box?", "target": "SEQ Robotics Innovation Corridor"}, {"source": "Whose Job is it to Change our Culture?", "target": "Repairing the Australian Innovation Ecosystem"}, {"source": "Whose Job is it to Change our Culture?", "target": "The SERD Recommendation Nobody Talks About"}, {"source": "Why Doesn't Anybody Else Know This?", "target": "Why Don't We Know This?"}, {"source": "Why Doesn't Anybody Else Know This?", "target": "Where have all the projects gone?"}, {"source": "Why Doesn't Anybody Else Know This?", "target": "Personal Incentives to Innovate"}, {"source": "Why Doesn't Anybody Else Know This?", "target": "The Data War We Are Losing"}, {"source": "Why Don't We Know This?", "target": "The Salience War We Are Losing"}, {"source": "Why Don't We Know This?", "target": "The Narrative War We Are Losing"}, {"source": "Why Don't We Know This?", "target": "The Data War We Are Losing"}, {"source": "Why Don't We Know This?", "target": "The Provenance War We Are Losing"}]}</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("data").textContent);
+  const SERIES = ["Innovation", "Knowledge", "Translation", "Salience", "Robotics", "None"];
+  const SVAR = { Innovation: "--s-innovation", Knowledge: "--s-knowledge", Translation: "--s-translation", Salience: "--s-salience", Robotics: "--s-robotics", None: "--s-none" };
+  const LANE_NAME = { None: "No series" };
+
+  const nodes = DATA.nodes.map(d => ({ ...d, primary: d.series.find(s => SVAR[s]) || "None" }));
+  const colour = s => `var(${SVAR[s] || SVAR.None})`;
+  const byId = new Map(nodes.map(d => [d.id, d]));
+  const links = DATA.links.filter(l => byId.has(l.source) && byId.has(l.target)).map(l => ({ source: l.source, target: l.target }));
+  nodes.forEach(n => { n.out = []; n.in = []; });
+  links.forEach(l => { byId.get(l.source).out.push(l.target); byId.get(l.target).in.push(l.source); });
+  const sorted = nodes.slice().sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  sorted.forEach((n, i) => n.order = i);
+  const maxIn = d3.max(nodes, d => d.in.length);
+  const rScale = d3.scaleSqrt().domain([0, maxIn]).range([4.5, 17]);
+  nodes.forEach(n => n.r = rScale(n.in.length));
+  const fmtDate = s => { const d = new Date(s + "T00:00:00"); return d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }); };
+
+  // Stats
+  const isolated = nodes.filter(n => !n.in.length && !n.out.length).length;
+  document.getElementById("stats").innerHTML =
+    `<span><b>${nodes.length}</b> articles</span><span><b>${links.length}</b> citations</span>` +
+    `<span><b>${sorted[0].date.slice(0, 4)}–${sorted[sorted.length - 1].date.slice(0, 4)}</b></span><span><b>${isolated}</b> unlinked</span>`;
+  document.getElementById("titles").innerHTML = sorted.map(n => `<option value="${n.id.replace(/"/g, "&quot;")}"></option>`).join("");
+
+  // Series filter chips
+  const visible = new Set(SERIES);
+  const chips = document.getElementById("chips");
+  SERIES.forEach(s => {
+    const count = nodes.filter(n => n.primary === s).length;
+    const b = document.createElement("button");
+    b.className = "chip"; b.setAttribute("aria-pressed", "true"); b.style.setProperty("--c", colour(s));
+    b.innerHTML = `<i></i>${LANE_NAME[s] || s}<small>${count}</small>`;
+    b.onclick = () => { visible.has(s) ? visible.delete(s) : visible.add(s); b.setAttribute("aria-pressed", visible.has(s)); applyFilter(); };
+    chips.appendChild(b);
+  });
+
+  // SVG
+  const svg = d3.select("#svg");
+  const stage = document.getElementById("stage");
+  let W = stage.clientWidth, H = stage.clientHeight;
+  const root = svg.append("g");
+  const axisG = root.append("g").attr("class", "axis");
+  const laneG = root.append("g");
+  const linkG = root.append("g");
+  const nodeG = root.append("g");
+  const labelG = root.append("g");
+  const zoom = d3.zoom().scaleExtent([0.3, 6]).on("zoom", e => root.attr("transform", e.transform));
+  svg.call(zoom).on("dblclick.zoom", null);
+
+  const linkSel = linkG.selectAll("path").data(links).join("path").attr("class", "link");
+  const nodeSel = nodeG.selectAll("g").data(nodes, d => d.id).join("g").attr("class", "node")
+    .attr("tabindex", 0).attr("role", "button").attr("aria-label", d => `${d.id}, ${fmtDate(d.date)}`);
+  nodeSel.append("circle").attr("r", d => d.r).attr("fill", d => colour(d.primary));
+  nodeSel.append("title").text(d => `${d.id}\n${fmtDate(d.date)} · cited by ${d.in.length}, cites ${d.out.length}`);
+  const labelSel = labelG.selectAll("text").data(nodes, d => d.id).join("text").attr("class", "label")
+    .text(d => d.id.length > 44 ? d.id.slice(0, 42) + "…" : d.id);
+
+  let selected = null, hovered = null, mode = "network";
+
+  nodeSel.on("click", (e, d) => { e.stopPropagation(); select(d); })
+    .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(d); } })
+    .on("mouseenter", (e, d) => { hovered = d; restyle(); })
+    .on("mouseleave", () => { hovered = null; restyle(); });
+  svg.on("click", () => select(null));
+
+  // Network layout
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(d => 60 + d.source.r + d.target.r).strength(0.3))
+    .force("charge", d3.forceManyBody().strength(-260).distanceMax(400))
+    .force("collide", d3.forceCollide(d => d.r + 4))
+    .force("x", d3.forceX(W / 2).strength(d => d.in.length + d.out.length ? 0.04 : 0.12))
+    .force("y", d3.forceY(H / 2).strength(d => d.in.length + d.out.length ? 0.06 : 0.15))
+    .on("tick", draw);
+  sim.stop();
+  for (let i = 0; i < 320; i++) sim.tick();
+
+  nodeSel.call(d3.drag()
+    .on("start", (e, d) => { if (mode !== "network") return; if (!e.active) sim.alphaTarget(0.25).restart(); d.fx = d.x; d.fy = d.y; })
+    .on("drag", (e, d) => { if (mode !== "network") return; d.fx = e.x; d.fy = e.y; })
+    .on("end", (e, d) => { if (mode !== "network") return; if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+  function pos(d) { return mode === "network" ? [d.x, d.y] : [d.tx, d.ty]; }
+  function linkPath(l) {
+    const [x1, y1] = pos(l.source), [x2, y2] = pos(l.target);
+    if (mode === "network") return `M${x1},${y1}L${x2},${y2}`;
+    const mx = (x1 + x2) / 2, dy = Math.min(140, Math.abs(x2 - x1) * 0.35);
+    return `M${x1},${y1}Q${mx},${Math.min(y1, y2) - dy} ${x2},${y2}`;
+  }
+  function draw() {
+    linkSel.attr("d", linkPath);
+    nodeSel.attr("transform", d => { const [x, y] = pos(d); return `translate(${x},${y})`; });
+    labelSel.attr("x", d => pos(d)[0] + d.r + 4).attr("y", d => pos(d)[1] + 4);
+  }
+
+  // Timeline layout: publication order left to right, one lane per series
+  const STEP = 22, LANE = 74, LEFT = 120, TOP = 50;
+  function timelineLayout() {
+    const lanes = SERIES;
+    nodes.forEach(n => {
+      n.tx = LEFT + n.order * STEP;
+      const lane = lanes.indexOf(n.primary);
+      n.ty = TOP + 40 + lane * LANE + ((n.order % 3) - 1) * 16;
+    });
+    axisG.selectAll("*").remove(); laneG.selectAll("*").remove();
+    const right = LEFT + (nodes.length - 1) * STEP;
+    lanes.forEach((s, i) => {
+      const y = TOP + 40 + i * LANE;
+      laneG.append("line").attr("class", "lane-rule").attr("x1", LEFT - 10).attr("x2", right + 10).attr("y1", y).attr("y2", y);
+      laneG.append("text").attr("class", "lane-label").attr("x", LEFT - 18).attr("y", y + 4).attr("text-anchor", "end").attr("fill", colour(s)).style("fill", colour(s)).text(LANE_NAME[s] || s);
+    });
+    let year = null;
+    sorted.forEach(n => {
+      const y = n.date.slice(0, 4);
+      if (y !== year) {
+        year = y;
+        axisG.append("line").attr("x1", n.tx - STEP / 2).attr("x2", n.tx - STEP / 2).attr("y1", TOP).attr("y2", TOP + 40 + (lanes.length - 1) * LANE + 30);
+        axisG.append("text").attr("x", n.tx - STEP / 2 + 5).attr("y", TOP + 2).text(y);
+      }
+    });
+  }
+
+  function fit(animate) {
+    let pts = nodes.filter(n => visible.has(n.primary)).map(pos);
+    if (!pts.length) return;
+    let [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]);
+    if (mode === "timeline") { x0 = 0; y0 = TOP - 20; y1 += 30; }
+    const pad = 40, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2;
+    let k = Math.min(W / w, H / h, 2.2);
+    if (mode === "timeline") k = Math.max(k, Math.min(1, H / h));
+    const t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k);
+    if (mode === "timeline" && k * (x1 - x0 + pad * 2) > W) {
+      const tt = d3.zoomIdentity.translate(-k * x0 + 10, H / 2 - k * (y0 + y1) / 2).scale(k);
+      (animate ? svg.transition().duration(600) : svg).call(zoom.transform, tt); return;
+    }
+    (animate ? svg.transition().duration(600) : svg).call(zoom.transform, t);
+  }
+
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    document.getElementById("v-network").setAttribute("aria-pressed", m === "network");
+    document.getElementById("v-timeline").setAttribute("aria-pressed", m === "timeline");
+    if (m === "timeline") { sim.stop(); timelineLayout(); axisG.attr("display", null); laneG.attr("display", null); }
+    else { axisG.attr("display", "none"); laneG.attr("display", "none"); }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { draw(); } else {
+      linkSel.transition().duration(700).attr("d", linkPath);
+      nodeSel.transition().duration(700).attr("transform", d => { const [x, y] = pos(d); return `translate(${x},${y})`; });
+      labelSel.transition().duration(700).attr("x", d => pos(d)[0] + d.r + 4).attr("y", d => pos(d)[1] + 4);
+    }
+    restyle(); fit(!reduce);
+  }
+  document.getElementById("v-network").onclick = () => setMode("network");
+  document.getElementById("v-timeline").onclick = () => setMode("timeline");
+
+  function applyFilter() {
+    nodeSel.classed("hidden", d => !visible.has(d.primary));
+    linkSel.classed("hidden", l => !visible.has(l.source.primary) || !visible.has(l.target.primary));
+    if (selected && !visible.has(selected.primary)) select(null); else restyle();
+  }
+
+  function restyle() {
+    const focus = hovered || selected;
+    const near = focus ? new Set([focus.id, ...focus.out, ...focus.in]) : null;
+    linkSel.attr("class", l => {
+      let c = "link";
+      if (!visible.has(l.source.primary) || !visible.has(l.target.primary)) c += " hidden";
+      if (focus) c += l.source.id === focus.id ? " out" : l.target.id === focus.id ? " in" : " faded";
+      return c;
+    });
+    linkSel.filter(".out, .in").raise();
+    nodeSel.classed("faded", d => near && !near.has(d.id)).classed("sel", d => selected && d.id === selected.id);
+    const big = mode === "network" ? 8 : 99;
+    labelSel.attr("class", d => {
+      let c = "label";
+      const show = !visible.has(d.primary) ? false : near ? near.has(d.id) : d.in.length >= big;
+      if (!show) c += " hidden";
+      return c;
+    });
+  }
+
+  // Panel
+  const panel = document.getElementById("panel");
+  function item(id, extra) {
+    const n = byId.get(id);
+    return `<li><button data-id="${id.replace(/"/g, "&quot;")}" style="--c:${colour(n.primary)}"><i></i><span class="t">${esc(n.id)}</span><span class="n">${extra ?? n.date.slice(0, 7)}</span></button></li>`;
+  }
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function overview() {
+    const top = nodes.slice().sort((a, b) => b.in.length - a.in.length).slice(0, 10);
+    const citers = nodes.slice().sort((a, b) => b.out.length - a.out.length).slice(0, 5);
+    const lone = sorted.filter(n => !n.in.length && !n.out.length);
+    panel.innerHTML = `
+      <p class="eyebrow">Overview</p>
+      <p class="note">Each dot is an article. A line means one article cites another. Bigger dots are cited more often. Colour shows the series.</p>
+      <div><p class="eyebrow">Most cited</p><ol>${top.map(n => item(n.id, n.in.length)).join("")}</ol></div>
+      <div><p class="eyebrow">Cites the most</p><ol>${citers.map(n => item(n.id, n.out.length)).join("")}</ol></div>
+      <div><p class="eyebrow">Not linked to any other article (${lone.length})</p><ul>${lone.map(n => item(n.id)).join("")}</ul></div>`;
+  }
+  function detail(n) {
+    const cites = n.out.map(id => byId.get(id)).sort((a, b) => a.date.localeCompare(b.date));
+    const citedBy = n.in.map(id => byId.get(id)).sort((a, b) => a.date.localeCompare(b.date));
+    panel.innerHTML = `
+      <p class="eyebrow">Article</p>
+      <h2>${esc(n.id)}</h2>
+      <div class="meta"><span>${fmtDate(n.date)}${n.dateNote ? " (" + n.dateNote + ")" : ""}</span><span>${n.pub || "Unpublished"}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${(n.series.length ? n.series : ["None"]).map(s => `<span class="pill" style="--c:${colour(s)}">${LANE_NAME[s] || s + " Series"}</span>`).join("")}</div>
+      ${n.quote ? `<blockquote>${esc(n.quote)}</blockquote>` : ""}
+      ${n.url ? `<a class="read" href="${n.url}" target="_blank" rel="noopener">Read on ${n.pub} ↗</a>` : ""}
+      <div class="key"><span><svg viewBox="0 0 22 8"><line x1="0" y1="4" x2="22" y2="4" stroke="var(--edge-hi)" stroke-width="2"/></svg>cites</span><span><svg viewBox="0 0 22 8"><line x1="0" y1="4" x2="22" y2="4" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/></svg>cited by</span></div>
+      <div><p class="eyebrow">Cites (${cites.length})</p>${cites.length ? `<ol>${cites.map(c => item(c.id)).join("")}</ol>` : `<p class="empty">No other articles.</p>`}</div>
+      <div><p class="eyebrow">Cited by (${citedBy.length})</p>${citedBy.length ? `<ol>${citedBy.map(c => item(c.id)).join("")}</ol>` : `<p class="empty">No later article cites this one.</p>`}</div>
+      <button class="read" id="back" style="all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:0.9rem">← Overview</button>`;
+    document.getElementById("back").onclick = () => select(null);
+  }
+  panel.addEventListener("click", e => {
+    const b = e.target.closest("button[data-id]");
+    if (b) { const n = byId.get(b.dataset.id); if (!visible.has(n.primary)) { visible.add(n.primary); [...chips.children][SERIES.indexOf(n.primary)].setAttribute("aria-pressed", "true"); applyFilter(); } select(n, true); }
+  });
+
+  function select(n, centre) {
+    selected = n;
+    n ? detail(n) : overview();
+    restyle();
+    if (n && centre) {
+      const [x, y] = pos(n), t = d3.zoomTransform(svg.node());
+      svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - t.k * x, H / 2 - t.k * y).scale(t.k));
+    }
+  }
+
+  const search = document.getElementById("search");
+  search.addEventListener("change", () => {
+    const q = search.value.trim().toLowerCase(); if (!q) return;
+    const n = byId.get(search.value) || nodes.find(d => d.id.toLowerCase().includes(q));
+    if (n) { if (!visible.has(n.primary)) { visible.add(n.primary); [...chips.children][SERIES.indexOf(n.primary)].setAttribute("aria-pressed", "true"); applyFilter(); } select(n, true); }
+  });
+
+  window.addEventListener("resize", () => { W = stage.clientWidth; H = stage.clientHeight; });
+
+  axisG.attr("display", "none"); laneG.attr("display", "none");
+  draw(); overview(); restyle(); fit(false);
+})();
+</script>
+
+</body>
+</html>
