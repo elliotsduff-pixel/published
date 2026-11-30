@@ -1,4 +1,5 @@
 ---
+url: https://elliotduff.substack.com/p/the-robotics-series
 related:
   - "[[SEQ Robotics Innovation Corridor]]"
   - "[[The Next Robotics Race is On]]"
