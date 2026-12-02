@@ -13,7 +13,7 @@ related:
 This article was written with the assistance of AI and is part of [[The Translation Series]].
 Originally published in [Linkedin](https://www.linkedin.com/pulse/i-am-void-elliot-duff-swr5c) on March 28, 2026
 
-![Gemini -  Scientist trying to submit their invention](../Images/1774927816841.png)
+![Gemini -  Scientist trying to submit their invention](Published/Images/1774927816841.png)
 
 In my previous article, [[I Never Really Fitted In]] I traced the origins of how I think. I spoke of my instinct to seek the void — the space between domains where the unexpected connection lives
 

@@ -14,7 +14,7 @@ related:
 This article was written with the assistance of AI and is part of the [[Translation Series]].
 Originally posted April 3, 2026 [Linkedin](https://www.linkedin.com/pulse/innovation-policy-product-elliot-duff-biedf/)
 
-![Gemini - Scientist at a party where no one turns up.](../Images/1775173156768.png)
+![Published/Images/Gemini - Scientist at a party where no one turns up.](../Images/1775173156768.png)
 
 Innovation policy is a product. Like any product, it has a value proposition, a customer segment, and a market. Like any product, it fails when it is designed without understanding who it is for, what problem it solves, and whether anyone actually wants it.
 
