@@ -7,7 +7,7 @@ references:
   - "[[2019 Hidden Gems – a Patent Analytics Study on Innovation in the Australian Mining Sector]]"
 ---
 
-![DaliE - robot running towards soldier and horses on a battlefield](Published/Images/1663743235998.png)
+![DaliE - robot running towards soldier and horses on a battlefield](../Images/1663743235998.png)
 
 First published in [Linkedin](https://www.linkedin.com/pulse/robots-yesterdays-tanks-elliot-duff/) on April 25, 2023
 

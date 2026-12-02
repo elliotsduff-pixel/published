@@ -12,7 +12,7 @@ references:
 ---
 Originally published in [Linkedin](https://www.linkedin.com/pulse/hidden-fragmented-unconnected-elliot-duff) on August 23, 2022
 
-![IStock Image - Storm approaching sea city Trieste. Which direction does innovation strike](Published/Images/1661256099556.png)
+![IStock Image - Storm approaching sea city Trieste. Which direction does innovation strike](../Images/1661256099556.png)
 
 A few years ago I met with a client who was on his way to Houston to buy robots for his company in the resources sector. I informed him that he should buy Australian and I showed him the [Scale of the robotics industry in SEQ](https://www.linkedin.com/pulse/seq-robotics-innovation-corridor-elliot-duff/) and his response was "Sorry, the robotics industry in Australia is invisible, fragmented and has no supply chain".
 

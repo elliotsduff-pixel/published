@@ -14,7 +14,7 @@ references:
 ---
 First published in [Linkedin](https://www.linkedin.com/pulse/personal-incentives-innovate-elliot-duff-9kidc) on March 1, 2024
 
-![Dali-E - choices for the researcher on the path to innovation](Published/Images/1707194788166.jpeg)
+![Dali-E - choices for the researcher on the path to innovation](../Images/1707194788166.jpeg)
 
 What are the personal incentives to innovate in Australia?
 
